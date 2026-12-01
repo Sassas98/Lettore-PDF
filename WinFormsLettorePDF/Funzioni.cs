@@ -1,6 +1,12 @@
-﻿using System.Speech.Synthesis;
+﻿using KokoroSharp.Core;
+using KokoroSharp;
+using System.Speech.Synthesis;
 using System.Text.Json;
 using UglyToad.PdfPig;
+using static System.Net.Mime.MediaTypeNames;
+using System.Media;
+using NAudio.Utils;
+using NAudio.Wave;
 
 namespace WinFormsLettorePDF
 {
@@ -40,25 +46,39 @@ namespace WinFormsLettorePDF
             return result;
         }
 
-        private static SpeechSynthesizer? synthesizer;
+        public static KokoroWavSynthesizer engine;
+        public static KokoroVoice sara;
+        public static SoundPlayer player;
+
+        public static async Task<byte[]> Syntetize(string text)
+        {
+            return await engine.SynthesizeAsync(text.Fix(), sara);
+        }
+
+        public static async Task ReadLine(byte[] line)
+        {
+            await Task.Run(async () =>
+            {
+                using var wavStream = new MemoryStream();
+
+                using (var writer = new WaveFileWriter(
+                    new IgnoreDisposeStream(wavStream),
+                    KokoroPlayback.waveFormat))
+                {
+                    await writer.WriteAsync(line, 0, line.Length);
+                }
+
+                wavStream.Position = 0;
+
+                using var currentPlayer = new SoundPlayer(wavStream);
+                player = currentPlayer;
+                player.PlaySync();
+            });
+        }
 
         public static void StopLine()
         {
-            synthesizer?.Pause();
-        }
-
-        public static void ReadLine(string line)
-        {
-            using var synth = new SpeechSynthesizer();
-            synthesizer = synth;
-            synth.SelectVoiceByHints(
-                VoiceGender.NotSet,
-                VoiceAge.NotSet,
-                0,
-                new System.Globalization.CultureInfo("it-IT")
-            );
-            synth.Speak(line.Fix());
-            synthesizer = null;
+            player?.Stop();
         }
 
         public static string Fix(this string text)

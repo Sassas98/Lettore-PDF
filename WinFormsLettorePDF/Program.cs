@@ -1,3 +1,5 @@
+using KokoroSharp;
+
 namespace WinFormsLettorePDF
 {
     internal static class Program
@@ -11,6 +13,8 @@ namespace WinFormsLettorePDF
             // To customize application configuration such as set high DPI settings or default font,
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
+            Funzioni.engine = KokoroWavSynthesizer.LoadModelAsync().GetAwaiter().GetResult();
+            Funzioni.sara = KokoroVoiceManager.GetVoice("im_nicola");
             Application.Run(new Form1());
         }
     }

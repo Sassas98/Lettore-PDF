@@ -110,10 +110,19 @@ namespace WinFormsLettorePDF
 
         private void LeggiPagina(List<string> pagina)
         {
-            for (pageIndex = pageIndex >= pagina.Count ? 0 : pageIndex; pageIndex < pagina.Count; pageIndex++)
+            byte[] d1 = [], d2 = [];
+            var list = new List<Task>();
+            pageIndex = pageIndex >= pagina.Count ? 0 : pageIndex;
+            d1 = Funzioni.Syntetize(pagina[pageIndex]).GetAwaiter().GetResult();
+            while (pageIndex < pagina.Count)
             {
-                Funzioni.ReadLine(pagina[pageIndex]);
-                Funzioni.Save(this.filePath, this.page, this.pageIndex);
+                list.Add(Funzioni.ReadLine(d1));
+                if(pageIndex + 1 < pagina.Count)
+                list.Add(Task.Run(async () => d2 = await Funzioni.Syntetize(pagina[pageIndex + 1])));
+                Task.WaitAll([.. list]);
+                d1 = d2;
+                list.Clear();
+                Funzioni.Save(this.filePath, this.page, this.pageIndex++);
                 if (!play) return;
             }
             pageIndex = 0;
@@ -127,15 +136,19 @@ namespace WinFormsLettorePDF
         private void textBox1_TextChanged(object sender, EventArgs e)
         {
             if (play) textBox1.Text = this.filePath;
-            else this.filePath = textBox1.Text;
-            Funzioni.Save(this.filePath, this.page, this.pageIndex);
+            else {
+                this.filePath = textBox1.Text;
+                Funzioni.Save(this.filePath, this.page, 1);
+            }
         }
 
         private void numericUpDown1_ValueChanged(object sender, EventArgs e)
         {
             if (play) numericUpDown1.Value = this.page;
-            else this.page = (int)numericUpDown1.Value;
-            Funzioni.Save(this.filePath, this.page, this.pageIndex);
+            else {
+                this.page = (int)numericUpDown1.Value;
+                Funzioni.Save(this.filePath, this.page, 1);
+            }
         }
 
         private void Form1_Load(object sender, EventArgs e)
