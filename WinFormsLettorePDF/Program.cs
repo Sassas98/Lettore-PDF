@@ -14,7 +14,17 @@ namespace WinFormsLettorePDF
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
             Funzioni.engine = KokoroWavSynthesizer.LoadModelAsync().GetAwaiter().GetResult();
-            Funzioni.sara = KokoroVoiceManager.GetVoice("im_nicola");
+            var voicePath = Path.Combine(
+                AppContext.BaseDirectory, "voices", "im_nicola.npy");
+
+            using (var stream = File.OpenRead(voicePath))
+            {
+                Funzioni.sara = new KokoroSharp.Core.KokoroVoice
+                {
+                    Name = "im_nicola",
+                    Features = NumSharp.np.Load<float[,,]>(stream)
+                };
+            }
             Application.Run(new Form1());
         }
     }

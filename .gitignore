@@ -94,3 +94,4 @@ secrets.json
 .coverage
 .opencover.xml
 coverage/
+PDFReaderInstaller.exe

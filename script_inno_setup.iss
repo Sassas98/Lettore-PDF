@@ -41,6 +41,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "C:\Users\15mim\Documents\GitHub\Lettore-PDF\WinFormsLettorePDF\bin\Release\net8.0-windows\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "C:\Users\15mim\Documents\GitHub\Lettore-PDF\WinFormsLettorePDF\bin\Release\net8.0-windows\voices\*.npy"; DestDir: "{app}\voices"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Registry]

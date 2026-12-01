@@ -29,4 +29,10 @@
     </EmbeddedResource>
   </ItemGroup>
 
+	<ItemGroup>
+		<None Update="voices\**\*.npy"
+			  CopyToPublishDirectory="PreserveNewest"
+			  ExcludeFromSingleFile="true" />
+	</ItemGroup>
+
 </Project>
