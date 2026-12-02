@@ -12,6 +12,7 @@ namespace WinFormsLettorePDF
         private string filePath = "";
         private int page = 0;
         private int pageIndex = 0;
+        private int speed = 100;
         private List<List<string>> pages = [];
         private const int WM_APPCOMMAND = 0x0319;
         private const int APPCOMMAND_MEDIA_PLAY_PAUSE = 14;
@@ -57,12 +58,14 @@ namespace WinFormsLettorePDF
         public Form1()
         {
             InitializeComponent();
-            var (path, indice, indicePagina) = Funzioni.Load();
+            var (path, indice, indicePagina, vel) = Funzioni.Load();
             filePath = path;
             page = indice;
             pageIndex = indicePagina;
+            speed = vel;
             textBox1.Text = filePath;
             numericUpDown1.Value = page;
+            numericUpDown2.Value = speed;
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -93,15 +96,17 @@ namespace WinFormsLettorePDF
                 {
                     while (page < pages.Count)
                     {
-                        LeggiPagina(pagina);
+                        LeggiPagina(Funzioni.EstraiFrasi(pagina));
                         if (!play) break;
                         numericUpDown1.Value = ++page;
+                        Funzioni.Save(this.filePath, this.page, this.pageIndex, speed);
                         pagina = pages[page];
                     }
                 });
             }
             else
             {
+                textBox2.Text = string.Empty;
                 play = false;
                 button1.Text = "Play";
                 Funzioni.StopLine();
@@ -113,16 +118,17 @@ namespace WinFormsLettorePDF
             byte[] d1 = [], d2 = [];
             var list = new List<Task>();
             pageIndex = pageIndex >= pagina.Count ? 0 : pageIndex;
-            d1 = Funzioni.Syntetize(pagina[pageIndex]).GetAwaiter().GetResult();
+            d1 = Funzioni.Syntetize(pagina[pageIndex], speed).GetAwaiter().GetResult();
             while (pageIndex < pagina.Count)
             {
+                textBox2.Text = pagina[pageIndex];
                 list.Add(Funzioni.ReadLine(d1));
-                if(pageIndex + 1 < pagina.Count)
-                list.Add(Task.Run(async () => d2 = await Funzioni.Syntetize(pagina[pageIndex + 1])));
+                if (pageIndex + 1 < pagina.Count)
+                    list.Add(Task.Run(async () => d2 = await Funzioni.Syntetize(pagina[pageIndex + 1], speed)));
                 Task.WaitAll([.. list]);
                 d1 = d2;
                 list.Clear();
-                Funzioni.Save(this.filePath, this.page, this.pageIndex++);
+                Funzioni.Save(this.filePath, this.page, this.pageIndex++, speed);
                 if (!play) return;
             }
             pageIndex = 0;
@@ -136,22 +142,55 @@ namespace WinFormsLettorePDF
         private void textBox1_TextChanged(object sender, EventArgs e)
         {
             if (play) textBox1.Text = this.filePath;
-            else {
+            else
+            {
                 this.filePath = textBox1.Text;
-                Funzioni.Save(this.filePath, this.page, 1);
+                Funzioni.Save(this.filePath, this.page, this.pageIndex, speed);
             }
         }
 
         private void numericUpDown1_ValueChanged(object sender, EventArgs e)
         {
             if (play) numericUpDown1.Value = this.page;
-            else {
+            else
+            {
                 this.page = (int)numericUpDown1.Value;
-                Funzioni.Save(this.filePath, this.page, 1);
+                pageIndex = 0;
+                Funzioni.Save(this.filePath, this.page, 0, speed);
             }
         }
 
         private void Form1_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        private void label2_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void label3_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void numericUpDown2_ValueChanged(object sender, EventArgs e)
+        {
+            if (play) numericUpDown2.Value = this.speed;
+            else
+            {
+                this.speed = (int)numericUpDown2.Value;
+                Funzioni.Save(this.filePath, this.page, this.pageIndex, speed);
+            }
+        }
+
+        private void textBox2_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void openFileDialog1_FileOk(object sender, System.ComponentModel.CancelEventArgs e)
         {
 
         }

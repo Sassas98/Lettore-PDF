@@ -7,6 +7,8 @@ using static System.Net.Mime.MediaTypeNames;
 using System.Media;
 using NAudio.Utils;
 using NAudio.Wave;
+using KokoroSharp.Processing;
+using System.Text.RegularExpressions;
 
 namespace WinFormsLettorePDF
 {
@@ -22,7 +24,6 @@ namespace WinFormsLettorePDF
             {
                 var pageLines = new List<string>();
 
-                // Raggruppa le parole per riga usando la coordinata Y
                 var wordsByLine = page
                     .GetWords()
                     .GroupBy(w => Math.Round(w.BoundingBox.Bottom, 1))
@@ -46,13 +47,65 @@ namespace WinFormsLettorePDF
             return result;
         }
 
+        public static List<string> EstraiFrasi(List<string> righe)
+        {
+            var frasi = new List<string>();
+            string testo = Regex.Replace(string.Join(" ", righe), @"\s+", " ").Trim();
+
+            var abbreviazioni = new HashSet<string>(
+                System.StringComparer.OrdinalIgnoreCase)
+    {
+        "mr", "mrs", "ms", "dr", "prof", "dott", "dott.ssa",
+        "sig", "sig.ra", "avv", "ing",
+        "art", "cap", "pag", "fig", "vol", "n", "cfr", "es",
+        "p.es", "e.g", "i.e", "a.c", "d.c"
+    };
+            var finali = Regex.Matches(testo, @"[.!?]+[""”»’')\]]*(?=\s|$)");
+
+            int inizio = 0;
+
+            foreach (Match finale in finali)
+            {
+                if (finale.Value[0] == '.' &&
+                    (finale.Length == 1 || finale.Value[1] != '.'))
+                {
+                    int inizioParola = finale.Index;
+                    while (inizioParola > inizio &&
+                           (char.IsLetter(testo[inizioParola - 1]) ||
+                            testo[inizioParola - 1] == '.'))
+                    {
+                        inizioParola--;
+                    }
+
+                    string parola = testo[inizioParola..finale.Index];
+
+                    bool iniziale = parola.Length == 1 && char.IsUpper(parola[0]);
+                    bool sigla = Regex.IsMatch(parola, @"^\p{Lu}(?:\.\p{Lu})+$");
+
+                    if (abbreviazioni.Contains(parola) || iniziale || sigla)
+                        continue;
+                }
+
+                int fine = finale.Index + finale.Length;
+                frasi.Add(testo[inizio..fine].Trim());
+                inizio = fine;
+            }
+
+            string resto = testo[inizio..].Trim();
+            if (resto.Length > 0)
+                frasi.Add(resto);
+
+            return frasi;
+        }
+
         public static KokoroWavSynthesizer engine;
         public static KokoroVoice sara;
         public static SoundPlayer player;
 
-        public static async Task<byte[]> Syntetize(string text)
+        public static async Task<byte[]> Syntetize(string text, int speed = 100)
         {
-            return await engine.SynthesizeAsync(text.Fix(), sara);
+            var config = new KokoroTTSPipelineConfig { Speed = speed * 0.01f };
+            return await engine.SynthesizeAsync(text.Fix(), sara, config);
         }
 
         public static async Task ReadLine(byte[] line)
@@ -108,19 +161,20 @@ namespace WinFormsLettorePDF
             public int Page { get; set; }
             public int PageIndex { get; set; }
             public string Path { get; set; } = string.Empty;
+            public int Speed { get; set; }
         }
 
-        public static void Save(string path, int page, int pageIndex)
+        public static void Save(string path, int page, int pageIndex, int speed)
         {
-            File.WriteAllText(GetMemoPath(), JsonSerializer.Serialize(new Memo{Page = page, PageIndex = pageIndex, Path = path}));
+            File.WriteAllText(GetMemoPath(), JsonSerializer.Serialize(new Memo{Page = page, PageIndex = pageIndex, Path = path, Speed = speed}));
         }
-        public static (string, int, int) Load()
+        public static (string, int, int, int) Load()
         {
-            if(File.Exists(GetMemoPath()) == false) return (string.Empty, 0, 0);
+            if(File.Exists(GetMemoPath()) == false) return (string.Empty, 0, 0, 100);
             var lines = File.ReadAllLines(GetMemoPath());
             var memo = JsonSerializer.Deserialize<Memo>(string.Join("", lines));
-            if(memo == null) return (string.Empty, 0, 0);
-            return (memo.Path, memo.Page, memo.PageIndex);
+            if(memo == null) return (string.Empty, 0, 0, 100);
+            return (memo.Path, memo.Page, memo.PageIndex, memo.Speed);
         }
         private static string GetMemoPath()
         {
